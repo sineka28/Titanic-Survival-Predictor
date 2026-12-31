@@ -5,23 +5,29 @@ import joblib
 
 FEATURES = ["pclass", "sex", "age", "fare"]
 
+
 # Load model once
 @st.cache_resource
 def load_model():
     return joblib.load("model.joblib")
 
+
+# Page configuration
 st.set_page_config(
     page_title="Titanic Survival Predictor",
     page_icon="🚢",
     layout="centered"
 )
 
+
+# Application title
 st.title("🚢 Titanic Survival Predictor")
 
 st.write(
     "Enter passenger details to estimate "
     "the probability of survival."
 )
+
 
 # Passenger inputs
 pclass = st.selectbox(
@@ -44,7 +50,10 @@ fare = st.slider(
     0, 500, 30
 )
 
+
+# Prediction
 if st.button("Predict Survival"):
+
     try:
         model = load_model()
 
@@ -66,11 +75,16 @@ if st.button("Predict Survival"):
         else:
             st.warning("The model predicts: Not Survived")
 
-        except FileNotFoundError:
-        st.error("Model file is missing. Please add model.joblib.")
+    except FileNotFoundError:
+        st.error(
+            "Model file is missing. Please add model.joblib."
+        )
 
-        except Exception as e:
+    except Exception as e:
         st.error(f"Prediction error: {e}")
+
+
+# Disclaimer
 st.caption(
     "Educational project using a historical Titanic dataset. "
     "Predictions are not real-world advice."
