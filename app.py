@@ -66,11 +66,11 @@ if st.button("Predict Survival"):
         else:
             st.warning("The model predicts: Not Survived")
 
-    except FileNotFoundError:
-    st.error("Model file is missing. Please add model.joblib.")
-except Exception as e:
-    st.error(f"Prediction error: {e}")
+        except FileNotFoundError:
+        st.error("Model file is missing. Please add model.joblib.")
 
+    except Exception as e:
+        st.error(f"Prediction error: {e}")
 st.caption(
     "Educational project using a historical Titanic dataset. "
     "Predictions are not real-world advice."
