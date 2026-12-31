@@ -1,91 +1,65 @@
+"""Entry point for the Titanic Survival Analytics Streamlit application."""
+
+from __future__ import annotations
 
 import streamlit as st
-import pandas as pd
-import joblib
 
-FEATURES = ["pclass", "sex", "age", "fare"]
-
-
-# Load model once
-@st.cache_resource
-def load_model():
-    return joblib.load("model.joblib")
-
-
-# Page configuration
-st.set_page_config(
-    page_title="Titanic Survival Predictor",
-    page_icon="🚢",
-    layout="centered"
+from src.config import APP_TITLE
+from src.model_service import ModelBundle, ModelLoadError, load_model_bundle
+from src.styles import inject_theme
+from src.views import (
+    render_about_view,
+    render_analytics_view,
+    render_dashboard_view,
+    render_footer,
+    render_history_view,
+    render_predict_view,
+    render_sidebar,
 )
 
 
-# Application title
-st.title("🚢 Titanic Survival Predictor")
-
-st.write(
-    "Enter passenger details to estimate "
-    "the probability of survival."
-)
+@st.cache_resource(show_spinner=False)
+def get_cached_model_bundle() -> ModelBundle:
+    """Cache the loaded model artifact across reruns and user sessions."""
+    return load_model_bundle()
 
 
-# Passenger inputs
-pclass = st.selectbox(
-    "Ticket Class",
-    [1, 2, 3]
-)
+def main() -> None:
+    st.set_page_config(
+        page_title=APP_TITLE,
+        page_icon="🚢",
+        layout="wide",
+        initial_sidebar_state="expanded",
+    )
 
-sex = st.radio(
-    "Gender",
-    ["Female", "Male"]
-)
+    inject_theme()
 
-age = st.slider(
-    "Passenger Age",
-    1, 80, 30
-)
-
-fare = st.slider(
-    "Ticket Fare",
-    0, 500, 30
-)
-
-
-# Prediction
-if st.button("Predict Survival"):
-
+    bundle: ModelBundle | None = None
+    load_error: str | None = None
     try:
-        model = load_model()
+        bundle = get_cached_model_bundle()
+    except ModelLoadError as exc:
+        load_error = str(exc)
 
-        data = pd.DataFrame(
-            [[pclass, 1 if sex == "Female" else 0, age, fare]],
-            columns=FEATURES
-        )
+    selected_page = render_sidebar(bundle)
 
-        probability = model.predict_proba(data)[0][1]
-        prediction = model.predict(data)[0]
+    if load_error is not None or bundle is None:
+        st.error(f"Unable to start predictor: {load_error or 'Unknown model loading error.'}")
+        st.stop()
 
-        st.metric(
-            "Estimated Survival Probability",
-            f"{probability:.1%}"
-        )
+    if selected_page == "Dashboard":
+        render_dashboard_view(bundle)
+    elif selected_page == "Predict Survival":
+        render_predict_view(bundle)
+    elif selected_page == "Prediction History":
+        render_history_view()
+    elif selected_page == "Model Analytics":
+        render_analytics_view(bundle)
+    elif selected_page == "About & Disclaimer":
+        render_about_view(bundle)
 
-        if prediction == 1:
-            st.success("The model predicts: Survived")
-        else:
-            st.warning("The model predicts: Not Survived")
-
-    except FileNotFoundError:
-        st.error(
-            "Model file is missing. Please add model.joblib."
-        )
-
-    except Exception as e:
-        st.error(f"Prediction error: {e}")
+    render_footer()
 
 
-# Disclaimer
-st.caption(
-    "Educational project using a historical Titanic dataset. "
-    "Predictions are not real-world advice."
-)
+if __name__ == "__main__":
+    main()
